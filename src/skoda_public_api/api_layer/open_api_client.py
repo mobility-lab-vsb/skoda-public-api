@@ -143,11 +143,16 @@ class OpenAPIClient:
         vin: str,
         spin: str,
         duration_in_seconds: int = 120,
-        start_mode: str = "HEATING",
+        start_mode: str | None = None,
         target_temperature: float | None = None,
         unit: str = "CELSIUS",
     ) -> PostEndpointResult:
-        """Starts the auxiliary heating for the vehicle with the given VIN."""
+        """Starts the auxiliary heating for the vehicle with the given VIN.
+
+        ``start_mode`` and ``target_temperature`` are vehicle-dependent: pass them
+        only when ``VehicleResponse.supported_parameters()`` lists them for
+        ``startAuxiliaryHeating``. Left out, the vehicle uses its own settings.
+        """
         temp_obj = None
         if target_temperature is not None:
             temp_obj = ConfigurationTargetTemperature(

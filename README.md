@@ -43,7 +43,7 @@ asyncio.run(main())
 
 Every response is a typed `pydantic` model — see [`src/skoda_public_api/models`](src/skoda_public_api/models) for the full data model, and [`src/skoda_public_api/api_layer/open_api_client.py`](src/skoda_public_api/api_layer/open_api_client.py) for the full list of available reads (vehicle status, odometer, charging, air conditioning, auxiliary heating, active ventilation, fuel status, parking position, charging profiles) and remote actions (start/stop charging, charge limit, air conditioning, auxiliary heating, active ventilation).
 
-Which remote actions a vehicle actually supports is reported by the API: `VehicleResponse.supported_operations()` returns them, and `VehicleResponse.supported_capabilities()` tells which data the vehicle provides.
+Which remote actions a vehicle actually supports is reported by the API: `VehicleResponse.supported_operations()` returns them, and `VehicleResponse.supported_capabilities()` tells which data the vehicle provides. Some request fields are vehicle-dependent and may only be sent when the vehicle supports them: `VehicleResponse.supported_parameters()` lists them per operation, e.g. `targetTemperature` and `startMode` of `startAuxiliaryHeating`.
 
 ### Handling a failed request
 

@@ -288,7 +288,7 @@ async def test_start_auxiliary_heating_defaults() -> None:
     )
     assert result.exit_code == 0, result.output
     mock.start_auxiliary_heating.assert_awaited_once_with(
-        VIN, "1234", 120, "HEATING", None, "CELSIUS"
+        VIN, "1234", 120, None, None, "CELSIUS"
     )
 
 

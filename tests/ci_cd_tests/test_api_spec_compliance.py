@@ -17,10 +17,12 @@ from skoda_public_api.api_layer.open_api_client import OpenAPIClient
 from skoda_public_api.api_layer.rest_api import PostEndpointResult, SkodaRestAPI
 from skoda_public_api.models.enums import (
     AuxiliaryHeatingState,
+    ChargingErrorReason,
     ChargingState,
     LockState,
     MovementState,
     PlugConnectionState,
+    VehicleDependentParameterName,
     VehicleErrorState,
     VehicleOperationName,
 )
@@ -132,6 +134,60 @@ def test_plug_state() -> None:
     assert status.plug_lock_state is LockState.UNLOCKED
 
 
+def test_charging_error_with_reason() -> None:
+    """CHARGING_ERROR comes with the cause of the error."""
+    response = _response(
+        {
+            "charging": {
+                "isVehicleInSavedLocation": True,
+                "status": {
+                    "state": "CHARGING_ERROR",
+                    "chargingErrorReason": "NO_GRID_VOLTAGE",
+                    "plugConnectionState": "CONNECTED",
+                },
+            }
+        }
+    )
+    status = response.vehicle.charging.status
+
+    assert status.state is ChargingState.CHARGING_ERROR
+    assert status.charging_error_reason is ChargingErrorReason.NO_GRID_VOLTAGE
+
+
+def test_unknown_charging_error_reason() -> None:
+    """Error reasons added to the API later fall back to UNKNOWN."""
+    response = _response(
+        {
+            "charging": {
+                "isVehicleInSavedLocation": True,
+                "status": {
+                    "state": "CHARGING_ERROR",
+                    "chargingErrorReason": "SOME_FUTURE_REASON",
+                },
+            }
+        }
+    )
+
+    assert (
+        response.vehicle.charging.status.charging_error_reason
+        is ChargingErrorReason.UNKNOWN
+    )
+
+
+def test_charging_without_error_reason() -> None:
+    """The error reason is absent unless the vehicle reports a charging error."""
+    response = _response(
+        {
+            "charging": {
+                "isVehicleInSavedLocation": True,
+                "status": {"state": "CHARGING"},
+            }
+        }
+    )
+
+    assert response.vehicle.charging.status.charging_error_reason is None
+
+
 def test_odometer_without_timestamp() -> None:
     """The odometer timestamp is optional in the specification."""
     response = _response({"odometer": {"mileageInKm": 80421}})
@@ -164,6 +220,81 @@ def test_supported_operations_unknown_without_list() -> None:
     response = _response({}, errors=[{"type": "OPERATIONS_UNAVAILABLE"}])
 
     assert response.supported_operations() is None
+
+
+def test_supported_parameters() -> None:
+    """Known vehicle-dependent parameters of an operation are returned."""
+    response = _response(
+        {
+            "operations": [
+                {
+                    "name": "startAuxiliaryHeating",
+                    "vehicleDependentParameters": [
+                        {"name": "targetTemperature"},
+                        {"name": "startMode"},
+                        {"name": "someFutureParameter"},
+                    ],
+                },
+                {"name": "startCharging", "vehicleDependentParameters": []},
+            ]
+        }
+    )
+
+    assert response.supported_parameters(
+        VehicleOperationName.START_AUXILIARY_HEATING
+    ) == {
+        VehicleDependentParameterName.TARGET_TEMPERATURE,
+        VehicleDependentParameterName.START_MODE,
+    }
+    assert response.supported_parameters(VehicleOperationName.START_CHARGING) == set()
+
+
+def test_supported_parameters_unknown() -> None:
+    """Without the information the supported parameters are unknown, not empty."""
+    response = _response({"operations": [{"name": "startAuxiliaryHeating"}]})
+
+    assert (
+        response.supported_parameters(VehicleOperationName.START_AUXILIARY_HEATING)
+        is None
+    )
+    assert response.supported_parameters(VehicleOperationName.STOP_CHARGING) is None
+    assert (
+        _response({}).supported_parameters(VehicleOperationName.START_CHARGING) is None
+    )
+
+
+@pytest.mark.asyncio
+async def test_start_auxiliary_heating_without_optional_fields() -> None:
+    """Vehicle-dependent fields are not sent unless given."""
+    client = OpenAPIClient(api_key="fake", session=MagicMock())
+    client.rest_api = AsyncMock(spec=SkodaRestAPI)
+
+    await client.start_auxiliary_heating(VIN, "1234")
+
+    config = client.rest_api.start_auxiliary_heating.await_args.args[1]
+    assert config.model_dump(by_alias=True, exclude_none=True) == {
+        "spin": "1234",
+        "durationInSeconds": 120,
+    }
+
+
+@pytest.mark.asyncio
+async def test_start_auxiliary_heating_with_optional_fields() -> None:
+    """Given vehicle-dependent fields are sent."""
+    client = OpenAPIClient(api_key="fake", session=MagicMock())
+    client.rest_api = AsyncMock(spec=SkodaRestAPI)
+
+    await client.start_auxiliary_heating(
+        VIN, "1234", start_mode="VENTILATION", target_temperature=22.0
+    )
+
+    config = client.rest_api.start_auxiliary_heating.await_args.args[1]
+    assert config.model_dump(by_alias=True, exclude_none=True) == {
+        "spin": "1234",
+        "durationInSeconds": 120,
+        "startMode": "VENTILATION",
+        "targetTemperature": {"value": 22.0, "unit": "CELSIUS"},
+    }
 
 
 @pytest.mark.asyncio

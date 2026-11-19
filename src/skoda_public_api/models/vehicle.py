@@ -8,7 +8,12 @@ from .charging import Charging
 from .charging_profiles import ChargingProfiles
 from .common import VehicleError
 from .driving_range import FuelStatus
-from .enums import OpenCloseState, VehicleCapability, VehicleOperationName
+from .enums import (
+    OpenCloseState,
+    VehicleCapability,
+    VehicleDependentParameterName,
+    VehicleOperationName,
+)
 from .parking_position import ParkingPosition
 from .vehicle_status import VehicleStatus
 
@@ -46,10 +51,18 @@ class Odometer(BaseModel):
     car_captured_timestamp: str | None = None
 
 
+class VehicleDependentParameter(BaseModel):
+    """A request body field of an operation that this vehicle supports."""
+
+    name: VehicleDependentParameterName
+
+
 class VehicleOperation(BaseModel):
     """A remote operation the vehicle supports."""
 
     name: VehicleOperationName
+    # None when the API does not report it (contract versions before 1.2.0).
+    vehicle_dependent_parameters: list[VehicleDependentParameter] | None = None
 
 
 class VehicleObject(BaseModel):
@@ -173,3 +186,27 @@ class VehicleResponse(BaseModel):
             for operation in self.vehicle.operations
             if operation.name is not VehicleOperationName.UNKNOWN
         }
+
+    def supported_parameters(
+        self, operation: VehicleOperationName
+    ) -> set[VehicleDependentParameterName] | None:
+        """Return the vehicle-dependent request fields the vehicle supports for an operation.
+
+        Some request fields, such as ``startMode`` of ``startAuxiliaryHeating``,
+        may only be sent when the vehicle supports them, otherwise the API
+        rejects the request. Returns None when the response does not tell: there
+        is no operations list, the operation is not listed, or the API does not
+        report vehicle-dependent parameters yet. Parameters this library does not
+        know yet are left out.
+        """
+        for vehicle_operation in self.vehicle.operations or []:
+            if vehicle_operation.name is not operation:
+                continue
+            if vehicle_operation.vehicle_dependent_parameters is None:
+                return None
+            return {
+                parameter.name
+                for parameter in vehicle_operation.vehicle_dependent_parameters
+                if parameter.name is not VehicleDependentParameterName.UNKNOWN
+            }
+        return None

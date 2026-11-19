@@ -4,6 +4,7 @@ from .enums import (
     ChargeCareModeState,
     ChargeMode,
     ChargeType,
+    ChargingErrorReason,
     ChargingState,
     LockState,
     MaxChargeCurrentAcState,
@@ -26,6 +27,8 @@ class ChargingStatus(BaseModel):
     remaining_time_to_fully_charged_in_minutes: int | None = None
     fully_charged_at: str | None = None
     state: ChargingState | None = None
+    # Only present with ChargingState.CHARGING_ERROR, when the vehicle reports a cause.
+    charging_error_reason: ChargingErrorReason | None = None
     charge_type: ChargeType | None = None
     plug_connection_state: PlugConnectionState | None = None
     plug_lock_state: LockState | None = None
