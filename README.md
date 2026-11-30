@@ -9,7 +9,7 @@ It is built on [`aiohttp`](https://docs.aiohttp.org/) and [`pydantic`](https://d
 
 This works with Škoda vehicles with a Škoda Connect account. Different models of vehicles result in different types of attributes provided by the server.
 
-This version targets **API v1.1.0** of the [Škoda public API](https://public.api.connect.skoda-auto.cz/docs).
+This version targets **API v1.2.0** of the [Škoda public API](https://public.api.connect.skoda-auto.cz/docs).
 
 ## Installation
 
@@ -52,7 +52,7 @@ profile.settings.target_state_of_charge_in_percent = 80
 await client.update_charging_profile("TMBJX7NY4PM054321", profile)
 ```
 
-Which remote actions a vehicle actually supports is reported by the API: `VehicleResponse.supported_operations()` returns them, and `VehicleResponse.supported_capabilities()` tells which data the vehicle provides.
+Which remote actions a vehicle actually supports is reported by the API: `VehicleResponse.supported_operations()` returns them, and `VehicleResponse.supported_capabilities()` tells which data the vehicle provides. Some request fields are vehicle-dependent and may only be sent when the vehicle supports them: `VehicleResponse.supported_parameters()` lists them per operation, e.g. `targetTemperature` and `startMode` of `startAuxiliaryHeating`.
 
 ### Handling a failed request
 

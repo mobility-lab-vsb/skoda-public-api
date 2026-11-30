@@ -26,7 +26,10 @@ class StartAuxiliaryHeatingConfiguration(BaseModel):
 
     spin: str = Field(..., alias="spin")
     duration_in_seconds: int | None = Field(120, alias="durationInSeconds")
-    start_mode: str | None = Field("HEATING", alias="startMode")
+    # Vehicle-dependent: only send it when the vehicle lists startMode in the
+    # vehicleDependentParameters of startAuxiliaryHeating, otherwise the API
+    # rejects the request.
+    start_mode: str | None = Field(None, alias="startMode")
     target_temperature: ConfigurationTargetTemperature | None = Field(
         None, alias="targetTemperature"
     )

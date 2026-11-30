@@ -81,8 +81,8 @@ async def stop_air_conditioning(ctx: Context, vin: str) -> None:
 @click.option(
     "start_mode",
     "--start-mode",
-    default="HEATING",
-    help="Start mode, HEATING or VENTILATION.",
+    default=None,
+    help="Optional start mode, HEATING or VENTILATION. Only for vehicles that support it.",
 )
 @click.option(
     "temperature",
