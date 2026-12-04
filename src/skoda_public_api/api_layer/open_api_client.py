@@ -9,14 +9,16 @@ from ..models.auxiliary_heating import AuxiliaryHeating
 from ..models.charging import Charging
 from ..models.charging_profiles import ChargingProfile, ChargingProfiles
 from ..models.configurations import (
+    CHARGING_CURRENTS_AMPERE,
     ChargeModeConfiguration,
+    ChargingCurrentConfiguration,
     ChargingLimitConfiguration,
     ConfigurationTargetTemperature,
     StartAirConditioningConfiguration,
     StartAuxiliaryHeatingConfiguration,
 )
 from ..models.driving_range import FuelStatus
-from ..models.enums import ChargeMode
+from ..models.enums import ChargeMode, MaxChargeCurrentAcState
 from ..models.parking_position import ParkingPosition
 from ..models.vehicle import Odometer, VehicleResponse
 from ..models.vehicle_status import VehicleStatus
@@ -223,10 +225,6 @@ class OpenAPIClient:
         """Refreshes the auxiliary heating status of the vehicle with the given VIN."""
         pass
 
-    async def set_reduced_current_limit(self, vin: str) -> None:
-        """Sets the charging current limit (e.g., to REDUCED or MAXIMUM) for the vehicle with the given VIN."""
-        pass
-
     async def set_seats_heating(self, vin: str) -> None:
         """Configures the seats heating settings for the vehicle with the given VIN."""
         pass
@@ -254,6 +252,36 @@ class OpenAPIClient:
         """
         config = ChargingLimitConfiguration(target_state_of_charge_in_percent=limit)
         return await self._send_command(self.rest_api.set_charging_limit(vin, config))
+
+    async def set_charging_current(self, vin: str, ampere: int) -> PostEndpointResult:
+        """Sets the maximum charging current in ampere (5, 10, 13 or 32) for the vehicle with the given VIN.
+
+        Only for vehicles that list ``maxChargingCurrentAmpere`` in the
+        ``vehicleDependentParameters`` of their ``setChargingCurrent`` operation;
+        the others take ``set_charging_current_reduced()``.
+        """
+        if ampere not in CHARGING_CURRENTS_AMPERE:
+            raise ValueError(
+                f"Charging current must be one of {CHARGING_CURRENTS_AMPERE}, got {ampere}"
+            )
+        config = ChargingCurrentConfiguration(max_charging_current_ampere=ampere)
+        return await self._send_command(self.rest_api.set_charging_current(vin, config))
+
+    async def set_charging_current_reduced(
+        self, vin: str, reduced: bool
+    ) -> PostEndpointResult:
+        """Sets the charging current to REDUCED (True) or MAXIMUM (False) for the vehicle with the given VIN.
+
+        Only for vehicles that list ``chargingCurrent`` in the
+        ``vehicleDependentParameters`` of their ``setChargingCurrent`` operation;
+        the others take ``set_charging_current()``.
+        """
+        config = ChargingCurrentConfiguration(
+            charging_current=MaxChargeCurrentAcState.REDUCED
+            if reduced
+            else MaxChargeCurrentAcState.MAXIMUM
+        )
+        return await self._send_command(self.rest_api.set_charging_current(vin, config))
 
     async def set_charge_mode(self, vin: str, mode: ChargeMode) -> PostEndpointResult:
         """Sets the charge mode for the vehicle with the given VIN.

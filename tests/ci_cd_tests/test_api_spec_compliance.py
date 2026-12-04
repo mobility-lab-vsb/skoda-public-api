@@ -395,6 +395,60 @@ async def test_set_charge_mode_unknown() -> None:
     client.rest_api.set_charge_mode.assert_not_awaited()
 
 
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("command", "arg", "body"),
+    [
+        pytest.param(
+            "set_charging_current", 13, {"maxChargingCurrentAmpere": 13}, id="ampere"
+        ),
+        pytest.param(
+            "set_charging_current_reduced",
+            True,
+            {"chargingCurrent": "REDUCED"},
+            id="reduced",
+        ),
+        pytest.param(
+            "set_charging_current_reduced",
+            False,
+            {"chargingCurrent": "MAXIMUM"},
+            id="maximum",
+        ),
+    ],
+)
+async def test_set_charging_current(aresponses, command: str, arg, body: dict) -> None:
+    """The charging current is sent as a PUT with exactly one of its two fields."""
+    received: dict = {}
+
+    async def handler(request: web.Request) -> web.Response:
+        received.update(await request.json())
+        return aresponses.Response(status=202)
+
+    aresponses.add(
+        TEST_HOST, f"/api/v1/vehicles/{VIN}/charging/current", "PUT", handler
+    )
+
+    async with aiohttp.ClientSession() as session:
+        client = OpenAPIClient(api_key="fake", session=session, base_url=TEST_BASE_URL)
+        result = await getattr(client, command)(VIN, arg)
+
+    assert result.status == 202
+    assert received == body
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("ampere", [0, 6, 16, 33])
+async def test_set_charging_current_not_allowed(ampere: int) -> None:
+    """An ampere value the API does not accept is rejected before anything is sent."""
+    client = OpenAPIClient(api_key="fake", session=MagicMock())
+    client.rest_api = AsyncMock(spec=SkodaRestAPI)
+
+    with pytest.raises(ValueError):
+        await client.set_charging_current(VIN, ampere)
+
+    client.rest_api.set_charging_current.assert_not_awaited()
+
+
 CHARGING_PROFILE = {
     "id": 123456,
     "name": "Home",

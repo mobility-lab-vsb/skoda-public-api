@@ -256,6 +256,47 @@ async def test_set_charge_limit_out_of_range() -> None:
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("command", "arg", "method", "expected"),
+    [
+        ("set-charging-current", "10", "set_charging_current", 10),
+        ("set-charging-current-reduced", "on", "set_charging_current_reduced", True),
+        ("set-charging-current-reduced", "off", "set_charging_current_reduced", False),
+    ],
+)
+async def test_set_charging_current(
+    command: str, arg: str, method: str, expected
+) -> None:
+    mock = AsyncMock(spec=OpenAPIClient)
+    getattr(mock, method).return_value = PostEndpointResult(
+        url=f"/api/v1/vehicles/{VIN}/charging/current",
+        status=202,
+        headers={},
+    )
+    runner = CliRunner()
+    result = await runner.invoke(
+        cli.commands[command],
+        [VIN, arg],
+        obj={"client": mock, "print": print_json},
+    )
+    assert result.exit_code == 0, result.output
+    getattr(mock, method).assert_awaited_once_with(VIN, expected)
+
+
+@pytest.mark.asyncio
+async def test_set_charging_current_not_allowed() -> None:
+    mock = AsyncMock(spec=OpenAPIClient)
+    runner = CliRunner()
+    result = await runner.invoke(
+        cli.commands["set-charging-current"],
+        [VIN, "16"],
+        obj={"client": mock, "print": print_json},
+    )
+    assert result.exit_code != 0
+    mock.set_charging_current.assert_not_awaited()
+
+
+@pytest.mark.asyncio
 async def test_set_charge_mode() -> None:
     mock = AsyncMock(spec=OpenAPIClient)
     mock.set_charge_mode.return_value = PostEndpointResult(

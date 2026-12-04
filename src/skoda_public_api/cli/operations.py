@@ -7,6 +7,7 @@ from asyncclick.core import Context
 from pydantic import ValidationError
 
 from ..models.charging_profiles import ChargingProfile
+from ..models.configurations import CHARGING_CURRENTS_AMPERE
 from ..models.enums import ChargeMode, TemperatureUnit
 from .utils import StrEnumChoice, handle_request
 
@@ -15,6 +16,7 @@ if TYPE_CHECKING:
 
 TEMPERATURE_UNITS = [TemperatureUnit.CELSIUS, TemperatureUnit.FAHRENHEIT]
 CHARGE_MODES = [mode for mode in ChargeMode if mode is not ChargeMode.UNKNOWN]
+CHARGING_CURRENTS_AMPERE_CHOICES = [str(ampere) for ampere in CHARGING_CURRENTS_AMPERE]
 
 
 @click.command()
@@ -176,6 +178,34 @@ async def set_charge_limit(ctx: Context, vin: str, limit: int) -> None:
     """Set the charging limit in percent (typically 50 to 100 in steps of 10)."""
     client: OpenAPIClient = ctx.obj["client"]
     await handle_request(ctx, client.set_charge_limit, vin, limit)
+
+
+@click.command()
+@click.argument("vin")
+@click.argument("ampere", type=click.Choice(CHARGING_CURRENTS_AMPERE_CHOICES))
+@click.pass_context
+async def set_charging_current(ctx: Context, vin: str, ampere: str) -> None:
+    """Set the maximum charging current in ampere.
+
+    For vehicles that list maxChargingCurrentAmpere in the vehicleDependentParameters
+    of their setChargingCurrent operation.
+    """
+    client: OpenAPIClient = ctx.obj["client"]
+    await handle_request(ctx, client.set_charging_current, vin, int(ampere))
+
+
+@click.command()
+@click.argument("vin")
+@click.argument("reduced", type=click.BOOL)
+@click.pass_context
+async def set_charging_current_reduced(ctx: Context, vin: str, reduced: bool) -> None:
+    """Set the charging current to REDUCED (on) or MAXIMUM (off).
+
+    For vehicles that list chargingCurrent in the vehicleDependentParameters
+    of their setChargingCurrent operation.
+    """
+    client: OpenAPIClient = ctx.obj["client"]
+    await handle_request(ctx, client.set_charging_current_reduced, vin, reduced)
 
 
 @click.command()

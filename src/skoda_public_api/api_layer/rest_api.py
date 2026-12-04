@@ -13,6 +13,7 @@ from ..models.charging import Charging
 from ..models.charging_profiles import ChargingProfile, ChargingProfiles
 from ..models.configurations import (
     ChargeModeConfiguration,
+    ChargingCurrentConfiguration,
     ChargingLimitConfiguration,
     StartAirConditioningConfiguration,
     StartAuxiliaryHeatingConfiguration,
@@ -488,6 +489,19 @@ class SkodaRestAPI:
         url = f"/api/v1/vehicles/{vin}/charging/limit"
 
         payload = config.model_dump(by_alias=True)
+        status, resp_headers = await self._make_command_request(
+            "PUT", url, json_data=payload
+        )
+        return PostEndpointResult(url=url, status=status, headers=resp_headers)
+
+    async def set_charging_current(
+        self, vin: str, config: ChargingCurrentConfiguration
+    ) -> PostEndpointResult:
+        """Sets the charging current for the vehicle with the given VIN."""
+        url = f"/api/v1/vehicles/{vin}/charging/current"
+
+        # The API expects exactly one field, so the unset one is left out.
+        payload = config.model_dump(mode="json", by_alias=True, exclude_none=True)
         status, resp_headers = await self._make_command_request(
             "PUT", url, json_data=payload
         )

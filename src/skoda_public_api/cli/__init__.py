@@ -16,6 +16,8 @@ from ..api_layer.open_api_client import OpenAPIClient
 from .operations import (
     set_charge_limit,
     set_charge_mode,
+    set_charging_current,
+    set_charging_current_reduced,
     start_active_ventilation,
     start_air_conditioning,
     start_auxiliary_heating,
@@ -116,6 +118,8 @@ cli.add_command(get_vehicle)
 cli.add_command(get_vehicle_status)
 cli.add_command(set_charge_limit)
 cli.add_command(set_charge_mode)
+cli.add_command(set_charging_current)
+cli.add_command(set_charging_current_reduced)
 cli.add_command(start_active_ventilation)
 cli.add_command(start_air_conditioning)
 cli.add_command(start_auxiliary_heating)
