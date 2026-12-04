@@ -1,7 +1,7 @@
 from pydantic import Field
 
 from .base_model import BaseModel
-from .enums import ChargeMode
+from .enums import ChargeMode, MaxChargeCurrentAcState
 
 
 class ConfigurationTargetTemperature(BaseModel):
@@ -41,6 +41,21 @@ class ChargingLimitConfiguration(BaseModel):
     target_state_of_charge_in_percent: int = Field(
         ..., alias="targetStateOfChargeInPercent"
     )
+
+
+# Values the API accepts for maxChargingCurrentAmpere.
+CHARGING_CURRENTS_AMPERE = (5, 10, 13, 32)
+
+
+class ChargingCurrentConfiguration(BaseModel):
+    """Configuration for setting the charging current.
+
+    Set exactly one field: the one the vehicle lists in the
+    vehicleDependentParameters of setChargingCurrent.
+    """
+
+    charging_current: MaxChargeCurrentAcState | None = None
+    max_charging_current_ampere: int | None = None
 
 
 class ChargeModeConfiguration(BaseModel):

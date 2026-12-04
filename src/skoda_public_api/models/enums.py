@@ -226,6 +226,7 @@ class VehicleOperationName(_UnknownFallbackEnum):
 
     START_CHARGING = "startCharging"
     STOP_CHARGING = "stopCharging"
+    SET_CHARGING_CURRENT = "setChargingCurrent"
     SET_CHARGING_LIMIT = "setChargingLimit"
     SET_CHARGE_MODE = "setChargeMode"
     UPDATE_CHARGING_PROFILE = "updateChargingProfile"
@@ -243,6 +244,8 @@ class VehicleDependentParameterName(_UnknownFallbackEnum):
 
     TARGET_TEMPERATURE = "targetTemperature"
     START_MODE = "startMode"
+    CHARGING_CURRENT = "chargingCurrent"
+    MAX_CHARGING_CURRENT_AMPERE = "maxChargingCurrentAmpere"
     UNKNOWN = "UNKNOWN"
 
 
