@@ -265,6 +265,38 @@ def test_supported_parameters_unknown() -> None:
     )
 
 
+def test_requires_spin() -> None:
+    """Whether an operation needs the S-PIN is taken from the operations list."""
+    response = _response(
+        {
+            "operations": [
+                {
+                    "name": "startAuxiliaryHeating",
+                    "vehicleDependentParameters": [],
+                    "requiresSpin": True,
+                },
+                {
+                    "name": "startCharging",
+                    "vehicleDependentParameters": [],
+                    "requiresSpin": False,
+                },
+            ]
+        }
+    )
+
+    assert response.requires_spin(VehicleOperationName.START_AUXILIARY_HEATING)
+    assert response.requires_spin(VehicleOperationName.START_CHARGING) is False
+
+
+def test_requires_spin_unknown() -> None:
+    """Without the information it is unknown whether the S-PIN is needed."""
+    response = _response({"operations": [{"name": "startAuxiliaryHeating"}]})
+
+    assert response.requires_spin(VehicleOperationName.START_AUXILIARY_HEATING) is None
+    assert response.requires_spin(VehicleOperationName.STOP_CHARGING) is None
+    assert _response({}).requires_spin(VehicleOperationName.START_CHARGING) is None
+
+
 @pytest.mark.asyncio
 async def test_start_auxiliary_heating_without_optional_fields() -> None:
     """Vehicle-dependent fields are not sent unless given."""
