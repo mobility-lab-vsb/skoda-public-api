@@ -54,7 +54,7 @@ profile.settings.target_state_of_charge_in_percent = 80
 await client.update_charging_profile("TMBJX7NY4PM054321", profile)
 ```
 
-Which remote actions a vehicle actually supports is reported by the API: `VehicleResponse.supported_operations()` returns them, and `VehicleResponse.supported_capabilities()` tells which data the vehicle provides. Some request fields are vehicle-dependent and may only be sent when the vehicle supports them: `VehicleResponse.supported_parameters()` lists them per operation, e.g. `targetTemperature` and `startMode` of `startAuxiliaryHeating`.
+Which remote actions a vehicle actually supports is reported by the API: `VehicleResponse.supported_operations()` returns them, and `VehicleResponse.supported_capabilities()` tells which data the vehicle provides. Some request fields are vehicle-dependent and may only be sent when the vehicle supports them: `VehicleResponse.supported_parameters()` lists them per operation, e.g. `targetTemperature` and `startMode` of `startAuxiliaryHeating`. `VehicleResponse.requires_spin` tells whether any operation of the vehicle needs the user's S-PIN; `VehicleOperation.requires_spin` tells it per operation.
 
 ### Handling a failed request
 

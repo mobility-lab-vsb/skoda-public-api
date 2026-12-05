@@ -63,6 +63,8 @@ class VehicleOperation(BaseModel):
     name: VehicleOperationName
     # None when the API does not report it (contract versions before 1.2.0).
     vehicle_dependent_parameters: list[VehicleDependentParameter] | None = None
+    # None when the API does not report it (contract versions before 1.3.0).
+    requires_spin: bool | None = None
 
 
 class VehicleObject(BaseModel):
@@ -210,3 +212,17 @@ class VehicleResponse(BaseModel):
                 if parameter.name is not VehicleDependentParameterName.UNKNOWN
             }
         return None
+
+    @property
+    def requires_spin(self) -> bool:
+        """Whether any operation of the vehicle needs the S-PIN of the user.
+
+        False when no operation needs it, and also when the response does not
+        tell: there is no operations list or the API does not report
+        ``requiresSpin`` yet. Which operation needs it is available on
+        ``VehicleOperation.requires_spin``.
+        """
+        return any(
+            vehicle_operation.requires_spin is True
+            for vehicle_operation in self.vehicle.operations or []
+        )

@@ -265,6 +265,57 @@ def test_supported_parameters_unknown() -> None:
     )
 
 
+def test_requires_spin() -> None:
+    """The S-PIN is needed when any operation of the vehicle requires it."""
+    response = _response(
+        {
+            "operations": [
+                {
+                    "name": "startAuxiliaryHeating",
+                    "vehicleDependentParameters": [],
+                    "requiresSpin": True,
+                },
+                {
+                    "name": "startCharging",
+                    "vehicleDependentParameters": [],
+                    "requiresSpin": False,
+                },
+            ]
+        }
+    )
+
+    assert response.requires_spin is True
+    assert response.vehicle.operations[0].requires_spin is True
+    assert response.vehicle.operations[1].requires_spin is False
+
+
+@pytest.mark.parametrize(
+    "vehicle",
+    [
+        pytest.param(
+            {
+                "operations": [
+                    {
+                        "name": "startCharging",
+                        "vehicleDependentParameters": [],
+                        "requiresSpin": False,
+                    }
+                ]
+            },
+            id="no_operation_requires_it",
+        ),
+        pytest.param(
+            {"operations": [{"name": "startAuxiliaryHeating"}]},
+            id="not_reported",
+        ),
+        pytest.param({}, id="no_operations"),
+    ],
+)
+def test_requires_spin_false(vehicle: dict) -> None:
+    """Without an operation that needs the S-PIN, it is not needed."""
+    assert _response(vehicle).requires_spin is False
+
+
 @pytest.mark.asyncio
 async def test_start_auxiliary_heating_without_optional_fields() -> None:
     """Vehicle-dependent fields are not sent unless given."""
