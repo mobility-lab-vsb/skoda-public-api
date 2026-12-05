@@ -284,7 +284,7 @@ def test_requires_spin() -> None:
         }
     )
 
-    assert response.requires_spin(VehicleOperationName.START_AUXILIARY_HEATING)
+    assert response.requires_spin(VehicleOperationName.START_AUXILIARY_HEATING) is True
     assert response.requires_spin(VehicleOperationName.START_CHARGING) is False
 
 

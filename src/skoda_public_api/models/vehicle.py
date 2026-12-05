@@ -216,9 +216,9 @@ class VehicleResponse(BaseModel):
     def requires_spin(self, operation: VehicleOperationName) -> bool | None:
         """Return whether the request of an operation needs the S-PIN of the user.
 
-        So far only ``startAuxiliaryHeating`` needs it. Returns None when the
-        response does not tell: there is no operations list, the operation is
-        not listed, or the API does not report ``requiresSpin`` yet.
+        Returns None when the response does not tell: there is no operations
+        list, the operation is not listed, or the API does not report
+        ``requiresSpin`` yet.
         """
         for vehicle_operation in self.vehicle.operations or []:
             if vehicle_operation.name is operation:
