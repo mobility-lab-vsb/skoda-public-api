@@ -213,14 +213,16 @@ class VehicleResponse(BaseModel):
             }
         return None
 
-    def requires_spin(self, operation: VehicleOperationName) -> bool | None:
-        """Return whether the request of an operation needs the S-PIN of the user.
+    @property
+    def requires_spin(self) -> bool:
+        """Whether any operation of the vehicle needs the S-PIN of the user.
 
-        Returns None when the response does not tell: there is no operations
-        list, the operation is not listed, or the API does not report
-        ``requiresSpin`` yet.
+        False when no operation needs it, and also when the response does not
+        tell: there is no operations list or the API does not report
+        ``requiresSpin`` yet. Which operation needs it is available on
+        ``VehicleOperation.requires_spin``.
         """
-        for vehicle_operation in self.vehicle.operations or []:
-            if vehicle_operation.name is operation:
-                return vehicle_operation.requires_spin
-        return None
+        return any(
+            vehicle_operation.requires_spin is True
+            for vehicle_operation in self.vehicle.operations or []
+        )

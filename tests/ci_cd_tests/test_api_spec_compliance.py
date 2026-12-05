@@ -266,7 +266,7 @@ def test_supported_parameters_unknown() -> None:
 
 
 def test_requires_spin() -> None:
-    """Whether an operation needs the S-PIN is taken from the operations list."""
+    """The S-PIN is needed when any operation of the vehicle requires it."""
     response = _response(
         {
             "operations": [
@@ -284,17 +284,36 @@ def test_requires_spin() -> None:
         }
     )
 
-    assert response.requires_spin(VehicleOperationName.START_AUXILIARY_HEATING) is True
-    assert response.requires_spin(VehicleOperationName.START_CHARGING) is False
+    assert response.requires_spin is True
+    assert response.vehicle.operations[0].requires_spin is True
+    assert response.vehicle.operations[1].requires_spin is False
 
 
-def test_requires_spin_unknown() -> None:
-    """Without the information it is unknown whether the S-PIN is needed."""
-    response = _response({"operations": [{"name": "startAuxiliaryHeating"}]})
-
-    assert response.requires_spin(VehicleOperationName.START_AUXILIARY_HEATING) is None
-    assert response.requires_spin(VehicleOperationName.STOP_CHARGING) is None
-    assert _response({}).requires_spin(VehicleOperationName.START_CHARGING) is None
+@pytest.mark.parametrize(
+    "vehicle",
+    [
+        pytest.param(
+            {
+                "operations": [
+                    {
+                        "name": "startCharging",
+                        "vehicleDependentParameters": [],
+                        "requiresSpin": False,
+                    }
+                ]
+            },
+            id="no_operation_requires_it",
+        ),
+        pytest.param(
+            {"operations": [{"name": "startAuxiliaryHeating"}]},
+            id="not_reported",
+        ),
+        pytest.param({}, id="no_operations"),
+    ],
+)
+def test_requires_spin_false(vehicle: dict) -> None:
+    """Without an operation that needs the S-PIN, it is not needed."""
+    assert _response(vehicle).requires_spin is False
 
 
 @pytest.mark.asyncio
