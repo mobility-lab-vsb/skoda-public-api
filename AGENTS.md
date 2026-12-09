@@ -4,13 +4,14 @@ Instructions for AI coding agents (Claude Code, GitHub Copilot, Codex, ...) work
 
 ## Development Commands
 
-- When entering a new environment or worktree, install the package with all development dependencies and the git hooks. This is required before committing:
+- Development uses [uv](https://docs.astral.sh/uv/). When entering a new environment or worktree, install the package with all development dependencies and the git hooks. This is required before committing:
   ```sh
-  pip install -e ".[cli,test,dev]"
-  prek install
+  uv sync
+  uv run prek install
   ```
-- Run tests with `pytest tests/ci_cd_tests/`.
-- After finishing a code session, run `prek run --all-files` to check for linting and formatting issues. CI runs the same checks and fails on any of them.
+- Run tests with `uv run pytest tests/ci_cd_tests/`.
+- After changing dependencies in `pyproject.toml`, run `uv lock` and commit `uv.lock`. CI installs with `uv sync --locked` and fails when the lockfile is out of date.
+- After finishing a code session, run `uv run prek run --all-files` to check for linting and formatting issues. CI runs the same checks and fails on any of them.
 
 ## Code Style
 

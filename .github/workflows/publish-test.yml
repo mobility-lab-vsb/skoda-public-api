@@ -21,16 +21,13 @@ jobs:
       - name: Repository checkout
         uses: actions/checkout@v4
 
-      - name: Python setup
-        uses: actions/setup-python@v5
+      - name: uv setup
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: "3.11"
 
-      - name: Dependencies installation
-        run: python -m pip install --upgrade pip build
-
-      - name: Dependencies build
-        run: python -m build
+      - name: Package build
+        run: uv build
 
       - name: PyPI publish
         uses: pypa/gh-action-pypi-publish@release/v1

@@ -1,6 +1,6 @@
 [build-system]
-requires = ["setuptools>=61.0"]
-build-backend = "setuptools.build_meta"
+requires = ["uv_build>=0.13.0,<0.14"]
+build-backend = "uv_build"
 
 [project]
 name = "skoda-public-api"
@@ -17,6 +17,7 @@ maintainers = [
 ]
 description = "Asynchronous Python library for the Škoda public API"
 readme = "README.md"
+license-files = ["LICENSE"]
 requires-python = ">=3.11"
 classifiers = [
     "Programming Language :: Python :: 3",
@@ -40,21 +41,28 @@ skodactl = "skoda_public_api.cli:cli"
 pythonpath = ["src/skoda_public_api"]
 
 [project.optional-dependencies]
-test = [
-    "pytest>=9.0.0",
-    "pytest-asyncio>=0.23.0",
-    "aresponses>=3.0.0",
-]
 cli = [
     "asyncclick ~=8.1",
     "coloredlogs ~=15.0",
     "pygments ~=2.18",
     "pyyaml ~=6.0",
 ]
+
+[dependency-groups]
 dev = [
+    "skoda-public-api[cli]",
+    "pytest>=9.0.0",
+    "pytest-asyncio>=0.23.0",
+    "aresponses>=3.0.0",
     "prek>=0.3.0",
     "ruff==0.17.3",
 ]
+
+[tool.uv.build-backend]
+# skoda_public_api has no __init__.py, so it is a namespace package.
+namespace = true
+# Development notes that were never part of the published package.
+source-exclude = ["tutorial_mapping.txt"]
 
 [tool.ruff]
 required-version = ">=0.17.3"
