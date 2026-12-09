@@ -118,21 +118,34 @@ Run `skodactl --help` for the full list of commands and options.
 
 ## Development
 
-Clone the repository and install it in editable mode together with the test and development dependencies,
-then install the git hooks:
+Development uses [uv](https://docs.astral.sh/uv/). Clone the repository, create the virtual environment
+with the package in editable mode, the CLI extra, and the test and development dependencies from the
+committed `uv.lock`, then install the git hooks and run the tests:
 
 ```sh
-pip install -e ".[cli,test,dev]"
+uv sync
+uv run prek install
+uv run pytest tests/ci_cd_tests/
+```
+
+Without uv, pip 25.1 or newer installs the same dependencies (resolved from `pyproject.toml`, not the lockfile)
+into the active virtual environment:
+
+```sh
+pip install -e . --group dev
 prek install
 pytest tests/ci_cd_tests/
 ```
+
+After changing dependencies in `pyproject.toml`, run `uv lock` and commit the updated `uv.lock`; CI installs
+with `uv sync --locked` and fails when the lockfile is out of date.
 
 Code is formatted and linted with [ruff](https://docs.astral.sh/ruff/), run through
 [prek](https://github.com/j178/prek) (a drop-in replacement for `pre-commit`). The hooks run on every
 commit; to check the whole repository, as CI does, run:
 
 ```sh
-prek run --all-files
+uv run prek run --all-files
 ```
 
 ## License
