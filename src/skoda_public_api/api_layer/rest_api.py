@@ -39,7 +39,7 @@ from .exceptions import (
 T = TypeVar("T")
 _LOGGER = logging.getLogger(__name__)
 
-_VIN_IN_PATH = re.compile(r"(/vehicles/)([^/?]+)")
+_VIN_IN_PATH = re.compile(r"(/vehicles/)([A-Za-z0-9]+)")
 
 
 def _mask_vin(vin: str) -> str:
@@ -47,14 +47,31 @@ def _mask_vin(vin: str) -> str:
     return f"***{vin[-4:]}" if len(vin) > 4 else "***"
 
 
+def _mask_vins(text: str) -> str:
+    """Mask the VIN of every vehicle path in a text, such as a URL or an error message."""
+    return _VIN_IN_PATH.sub(
+        lambda match: match.group(1) + _mask_vin(match.group(2)), text
+    )
+
+
+def _describe_validation_error(err: ValidationError) -> str:
+    """Name the fields that failed validation and why, without the values the API sent.
+
+    The values can contain personal data, such as the licence plate, and the
+    message of an exception often ends up in a log that users share.
+    """
+    problems = [
+        f"{'.'.join(str(part) for part in error['loc']) or 'response'}: {error['msg']}"
+        for error in err.errors(include_url=False, include_input=False)
+    ]
+    return f"{err.error_count()} validation error(s): {'; '.join(problems)}"
+
+
 def _log_response(method: str, response: ClientResponse) -> None:
     """Log the status and rate limit headers of a response, with the VIN masked."""
     if not _LOGGER.isEnabledFor(logging.DEBUG):
         return
-    path = _VIN_IN_PATH.sub(
-        lambda match: match.group(1) + _mask_vin(match.group(2)),
-        response.url.path_qs,
-    )
+    path = _mask_vins(response.url.path_qs)
     headers = response.headers
     remaining = headers.get("RateLimit-Remaining")
     limit = headers.get("RateLimit-Limit")
@@ -200,13 +217,15 @@ class SkodaRestAPI:
                 return response.status, headers_dict
         except TimeoutError as err:
             raise OpenApiTimeoutError(
-                f"Timed out while trying to make the {method} request: {err}"
+                f"Timed out while trying to make the {method} request: "
+                f"{_mask_vins(str(err))}"
             ) from err
         except Exception as err:
             if isinstance(err, OpenApiError):
                 raise
             raise OpenApiError(
-                f"There has been an error when trying to make the {method} request: {err}"
+                f"There has been an error when trying to make the {method} request: "
+                f"{_mask_vins(str(err))}"
             ) from err
 
     async def _make_get_request(
@@ -231,13 +250,14 @@ class SkodaRestAPI:
                 return json_data, headers_dict
         except TimeoutError as err:
             raise OpenApiTimeoutError(
-                f"Timed out while trying to make the request: {err}"
+                f"Timed out while trying to make the request: {_mask_vins(str(err))}"
             ) from err
         except Exception as err:
             if isinstance(err, OpenApiError):
                 raise
             raise OpenApiError(
-                f"There has been an error when trying to make the request: {err}"
+                "There has been an error when trying to make the request: "
+                f"{_mask_vins(str(err))}"
             ) from err
 
     @staticmethod
@@ -247,7 +267,8 @@ class SkodaRestAPI:
             return VehicleResponse.model_validate(raw_json)
         except ValidationError as err:
             raise OpenApiResponseValidationError(
-                f"Unexpected response from the vehicle endpoint: {err}"
+                "Unexpected response from the vehicle endpoint: "
+                f"{_describe_validation_error(err)}"
             ) from err
 
     # =========================================================================
